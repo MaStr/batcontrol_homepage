@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>batcontrol – preisgeführte Akkusteuerung für dynamische Stromtarife</title>
+<meta name="description" content="Open-Source-Steuerung für PV-Heimspeicher: lädt den Akku aus dem Netz, wenn Strom billig ist, und hält die Energie für teure Stunden zurück. Für Tibber, aWATTar, evcc, Fronius GEN24, MQTT und Home Assistant.">
+<meta name="keywords" content="preisgeführte Akkusteuerung, dynamischer Stromtarif, Batteriespeicher laden, Netzladen, Tibber Speicher, aWATTar, Fronius GEN24, Home Assistant, evcc, Peak Shaving, Open Source">
+<meta name="theme-color" content="#030a05">
+<link rel="canonical" href="https://batcontrol.software/de/">
+<link rel="alternate" hreflang="en" href="https://batcontrol.software/">
+<link rel="alternate" hreflang="de" href="https://batcontrol.software/de/">
+<link rel="alternate" hreflang="x-default" href="https://batcontrol.software/">
+<!-- Machine-readable project summaries for LLMs (https://llmstxt.org) -->
+<link rel="alternate" type="text/markdown" title="llms.txt" href="https://batcontrol.software/llms.txt">
+<link rel="alternate" type="text/markdown" title="llms.txt (documentation)" href="https://mastr.github.io/batcontrol/llms.txt">
+<link rel="alternate" type="text/markdown" title="llms-full.txt (full documentation)" href="https://mastr.github.io/batcontrol/llms-full.txt">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="batcontrol">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="batcontrol – laden, wenn Strom billig ist. Nutzen, wenn er teuer ist.">
+<meta property="og:description" content="Open-Source-Steuerung für PV-Heimspeicher mit dynamischen Stromtarifen.">
+<meta property="og:url" content="https://batcontrol.software/de/">
+<meta property="og:image" content="https://batcontrol.software/assets/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "batcontrol",
+  "url": "https://batcontrol.software/de/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Linux, Docker, Home Assistant",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "codeRepository": "https://github.com/MaStr/batcontrol",
+  "softwareHelp": "https://mastr.github.io/batcontrol/",
+  "description": "Preisgeführte Akkusteuerung: lädt den PV-Heimspeicher aus dem Netz, wenn Strom billig ist, und hält die Energie für teure Stunden zurück – auf Basis von dynamischem Tarif, Solarprognose und Verbrauchsprognose.",
+  "inLanguage": ["en", "de"]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Brauche ich einen dynamischen Stromtarif?", "acceptedAnswer": { "@type": "Answer", "text": "Für das preisgeführte Netzladen ja (z. B. Tibber, aWATTar, Octopus oder Preise über evcc). Peak Shaving funktioniert auch mit festem Tarif." } },
+    { "@type": "Question", "name": "Welche Wechselrichter werden unterstützt?", "acceptedAnswer": { "@type": "Answer", "text": "Fronius GEN24 direkt über Solar API (HTTP) oder Modbus TCP. Jeder andere Wechselrichter oder Speicher lässt sich über eine MQTT-Brücke anbinden." } },
+    { "@type": "Question", "name": "Schickt batcontrol meine Daten in eine Cloud?", "acceptedAnswer": { "@type": "Answer", "text": "Nein. batcontrol läuft lokal bei Ihnen zu Hause und ruft nur Preise und Prognosen bei den von Ihnen konfigurierten Anbietern ab." } },
+    { "@type": "Question", "name": "Was kostet batcontrol?", "acceptedAnswer": { "@type": "Answer", "text": "Nichts. batcontrol ist Open Source unter der MIT-Lizenz." } }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="batcontrol Startseite"><img src="../assets/img/icon.svg" alt="" width="28" height="28">BATCONTROL</a>
+    <button class="toggle menu-btn" aria-controls="nav" aria-expanded="false">MENÜ</button>
+    <nav id="nav" aria-label="Hauptmenü">
+      <a href="#how">So funktioniert’s</a>
+      <a href="#savings">Ersparnis</a>
+      <a href="#features">Features</a>
+      <a href="#start">Loslegen</a>
+      <a href="https://mastr.github.io/batcontrol/">Doku</a>
+      <a href="#support">Unterstützen</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a class="lang" href="../" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Open Source · läuft lokal · MIT-Lizenz</p>
+      <h1 class="glow">Laden, wenn’s billig ist.<br>Nutzen, wenn’s teuer ist.</h1>
+      <p class="lead">batcontrol ist eine preisgeführte Steuerung für PV-Heimspeicher. Sie kombiniert Ihren <strong>dynamischen Stromtarif</strong>, eine <strong>Solarprognose</strong> und Ihr <strong>Verbrauchsprofil</strong> – und entscheidet alle drei Minuten, ob der Akku aus dem Netz laden, seine Energie zurückhalten oder das Haus versorgen soll.</p>
+      <div class="btns">
+        <a class="btn primary" href="#start">Loslegen</a>
+        <a class="btn" href="#how">So funktioniert’s</a>
+        <a class="btn" href="https://github.com/MaStr/batcontrol">GitHub</a>
+      </div>
+      <div class="tags"><span>Tibber</span><span>aWATTar</span><span>evcc</span><span>Fronius GEN24</span><span>MQTT</span><span>Home Assistant</span></div>
+    </div>
+
+    <div class="panel term" id="hero-panel" aria-label="Wiedergabe der Entscheidungen von batcontrol an einem beispielhaften Wintertag">
+      <span class="panel-title">Entscheidung · <span class="clock">02:00</span></span>
+      <div class="line">&gt; <span class="txt"></span><span class="cursor" aria-hidden="true"></span></div>
+      <div class="reason"></div>
+      <hr class="rule">
+      <div class="mode-row">
+        <div><div class="lbl">MODUS</div><div class="big mode">ENTLADEN SPERREN</div></div>
+        <div style="text-align:right"><div class="lbl">SOC</div><div class="big soc glow">30.0 %</div></div>
+      </div>
+      <div class="socgrid" aria-hidden="true"></div>
+      <hr class="rule">
+      <div class="mode-row">
+        <div class="lbl">PREIS · NÄCHSTE 24 H</div>
+        <div><span class="big price-now glow" style="font-size:30px">0.230</span> <span class="dim" style="font-size:12px">€/kWh</span></div>
+      </div>
+      <div class="spark" aria-hidden="true"></div>
+      <div class="spark-lbl"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= IDEA ================= -->
+<section id="idea">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Die Idee</p>
+      <h2>Der Strompreis ändert sich alle 15 Minuten. Ihr Akku merkt davon nichts.</h2>
+      <p class="lead">Mit dynamischem Tarif kostet eine Kilowattstunde am Abend oft 10–20 Cent mehr als nachts. Ein normaler Speicher reagiert nur auf PV-Überschuss – im Winter ist er genau dann leer, wenn Strom am teuersten ist.</p>
+    </div>
+    <div class="grid-3">
+      <div class="panel">
+        <span class="panel-title">Ohne Steuerung</span>
+        <h3>Leer zur falschen Zeit</h3>
+        <p>Der Akku entlädt in billigen Stunden genauso wie in teuren. In der Abendspitze ist nichts mehr übrig, und das Haus bezieht den teuersten Netzstrom des Tages.</p>
+      </div>
+      <div class="panel">
+        <span class="panel-title">Die Spreizung</span>
+        <h3>Billige und teure Stunden, jeden Tag</h3>
+        <p>Tibber, aWATTar, Octopus & Co. geben den Börsenpreis weiter. Nachts und mittags ist es meist günstig, morgens und abends teuer – und im Herbst und Winter reicht die Sonne nicht, um den Akku zu füllen.</p>
+      </div>
+      <div class="panel">
+        <span class="panel-title">Mit batcontrol</span>
+        <h3>24–48 Stunden vorausgeplant</h3>
+        <p>batcontrol lädt <em>nur die fehlende Energie</em> für die teuren Stunden, in den günstigsten Slots, und hält sie zurück, bis sie am meisten wert ist – aber nur, wenn die Preisspreizung die Ladeverluste deckt.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW ================= -->
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">So funktioniert’s</p>
+      <h2>Prognose. Entscheidung. Steuerung. Alle 3 Minuten.</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="panel">
+        <span class="panel-title">Schritt 1</span>
+        <div class="step-no">01</div>
+        <h3>Prognose</h3>
+        <p>Strompreise der nächsten 24–48 Stunden von Ihrem Tarifanbieter, PV-Erzeugung aus einer wetterbasierten Prognose und Ihr Hausverbrauch aus einem Lastprofil oder Ihrer Home-Assistant-Historie.</p>
+      </div>
+      <div class="panel">
+        <span class="panel-title">Schritt 2</span>
+        <div class="step-no">02</div>
+        <h3>Entscheidung</h3>
+        <p>Wie viel Energie braucht das Haus in den teureren Stunden, die die Sonne nicht deckt? Ist sie schon im Akku? Falls nicht – gibt es vorher einen günstigeren Slot, und ist die Spreizung groß genug?</p>
+      </div>
+      <div class="panel">
+        <span class="panel-title">Schritt 3</span>
+        <div class="step-no">03</div>
+        <h3>Steuerung</h3>
+        <p>batcontrol setzt den Modus des Wechselrichters über Fronius Solar API, Modbus TCP oder MQTT. Drei Minuten später liest es den echten Ladestand und korrigiert sich – eine falsche Prognose wirft es nicht aus der Bahn.</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:44px">
+      <span class="panel-title">Ein Tag mit batcontrol</span>
+      <div class="chart-tabs" role="group" aria-label="Beispieltag">
+        <button class="toggle active" data-day="winter" aria-pressed="true">&gt;WINTER&lt;</button>
+        <button class="toggle" data-day="summer" aria-pressed="false">&gt;SUMMER&lt;</button>
+        <button class="toggle" data-day="flat" aria-pressed="false">&gt;FLACHE PREISE&lt;</button>
+      </div>
+      <div id="daychart"></div>
+      <div class="legend">
+        <span><i style="background:#b6ffc9"></i>aus dem Netz laden</span>
+        <span><i style="background:#ffcc33"></i>Entladen sperren</span>
+        <span><i style="background:#1f9e43"></i>Entladen erlaubt</span>
+        <span><i style="background:#b77cff"></i>PV-Laderate begrenzt</span>
+        <span><i style="background:#33ff66;height:3px;vertical-align:3px"></i>Ladestand</span>
+        <span><i style="background:rgba(255,204,51,.25);border:1px solid rgba(255,204,51,.5)"></i>Solar</span>
+      </div>
+      <p class="chart-note" id="daychart-note" aria-live="polite">Winter: wenig Sonne, zwei Preisspitzen. batcontrol lädt in den günstigsten Nachtstunden (nur so viel wie nötig, max. 80 %), nutzt den Akku für die Morgenspitze und hält den Rest für den teureren Abend zurück.</p>
+      <p class="dim" style="font-size:12px;margin:0">Illustration. Balken: Stundenpreis, eingefärbt nach dem Modus, den batcontrol wählt.</p>
+    </div>
+
+    <h3 style="margin-top:56px">Vier Modi – mehr braucht der Wechselrichter nicht</h3>
+    <div class="grid-4">
+      <div class="panel mode-card charge"><span class="panel-title">Modus −1</span><div class="name">Netzladen</div><p>Der Preis ist deutlich niedriger als später. Lädt nur die fehlende Energie mit berechneter Leistung, standardmäßig bis 80 %.</p></div>
+      <div class="panel mode-card hold"><span class="panel-title">Modus 0</span><div class="name">Entladen sperren</div><p>Die gespeicherte Energie ist später mehr wert. Das Haus nutzt jetzt günstigen Netzstrom, PV lädt den Akku weiter.</p></div>
+      <div class="panel mode-card"><span class="panel-title">Modus 10</span><div class="name">Entladen erlaubt</div><p>Normalbetrieb: Der Akku versorgt das Haus, PV-Überschuss lädt ihn.</p></div>
+      <div class="panel mode-card limit"><span class="panel-title">Modus 8</span><div class="name">PV-Ladung begrenzen</div><p>Peak Shaving: Der Akku füllt sich langsam und kann so die Mittagsspitze noch aufnehmen, statt sie einzuspeisen.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SAVINGS ================= -->
+<section id="savings">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Was es bringt</p>
+      <h2>Ersparnis abschätzen</h2>
+      <p class="lead">Grobe Zahlen, nur für das Netzladen. Stellen Sie die Regler auf Ihren Akku und Ihren Tarif ein.</p>
+    </div>
+
+    <div class="calc" id="calc">
+      <div class="panel">
+        <span class="panel-title">Eingaben</span>
+        <div class="field"><label for="c-cap">Nutzbare Akkukapazität <output for="c-cap"></output></label>
+          <input type="range" id="c-cap" min="3" max="25" step="0.5" value="10" data-unit=" kWh"></div>
+        <div class="field"><label for="c-share">Pro Tag aus dem Netz geladen <output for="c-share"></output></label>
+          <input type="range" id="c-share" min="10" max="80" step="5" value="50" data-unit=" %">
+          <div class="hint">batcontrol beendet das Netzladen standardmäßig bei 80 % und lädt nur, was fehlt.</div></div>
+        <div class="field"><label for="c-low">Günstiger Preis <output for="c-low"></output></label>
+          <input type="range" id="c-low" min="5" max="45" step="1" value="22" data-unit=" ct/kWh"></div>
+        <div class="field"><label for="c-high">Teurer Preis <output for="c-high"></output></label>
+          <input type="range" id="c-high" min="10" max="70" step="1" value="36" data-unit=" ct/kWh"></div>
+        <div class="field"><label for="c-days">Tage pro Jahr mit Netzladen <output for="c-days"></output></label>
+          <input type="range" id="c-days" min="30" max="300" step="10" value="150" data-unit=""><div class="hint">Vor allem Herbst und Winter – im Sommer füllt die Sonne den Akku kostenlos.</div></div>
+        <div class="field"><label for="c-eta">Wirkungsgrad (Laden + Entladen) <output for="c-eta"></output></label>
+          <input type="range" id="c-eta" min="70" max="95" step="1" value="88" data-unit=" %"></div>
+      </div>
+      <div class="panel result" aria-live="polite">
+        <span class="panel-title">Ergebnis</span>
+        <div class="dim" style="font-size:11px;letter-spacing:.12em">GESCHÄTZTE ERSPARNIS</div>
+        <div><span class="big" id="c-result">0</span> <span class="unit">€ pro Jahr</span></div>
+        <p class="warn" id="c-warn" hidden>Unter dem Break-even: Netzstrom zu speichern würde Geld kosten – batcontrol würde das nicht tun.</p>
+        <hr class="rule">
+        <dl class="kv">
+          <dt>Günstig eingekaufte Energie</dt><dd id="c-kwh"></dd>
+          <dt>Nettogewinn je kWh</dt><dd id="c-gain"></dd>
+          <dt>Break-even-Spreizung</dt><dd id="c-be"></dd>
+        </dl>
+        <hr class="rule">
+        <p class="dim" style="font-size:12px;margin:0">Formel: kWh × (teuer × Wirkungsgrad − günstig). Vereinfacht – die echte Ersparnis hängt von Tarif, Verbrauch und Wetter ab. PV-Eigenverbrauch und Peak Shaving kommen noch dazu.</p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:44px">
+      <span class="panel-title">Simulation</span>
+      <h3>Gleicher Haushalt, gleicher Akku – mit und ohne batcontrol</h3>
+      <p class="dim" style="font-size:13px">Die Entscheidungslogik von batcontrol gegen einen simulierten Haushalt: 10-kWh-Akku, 90 % Wirkungsgrad, 15-Minuten-Slots, ein Tag. Vergleich: derselbe Akku im normalen Eigenverbrauchsbetrieb. Kosten = an diesem Tag bezogener Netzstrom.</p>
+      <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Szenario</th><th>Ohne</th><th>batcontrol</th><th>Differenz</th></tr></thead>
+        <tbody>
+          <tr><td>Wintertag<small>zwei Preisspitzen, wenig Sonne</small></td><td data-th="Ohne">3.00 €</td><td data-th="batcontrol" class="win">1.21 €</td><td data-th="Differenz" class="win">−60 %</td></tr>
+          <tr><td>Falsche Solarprognose<small>Sonne vorhergesagt, ab Mittag Wolken – batcontrol liest den Akku jeden Zyklus neu und kauft die fehlende Energie so günstig wie noch möglich nach</small></td><td data-th="Ohne">3.90 €</td><td data-th="batcontrol" class="win">1.87 €</td><td data-th="Differenz" class="win">−52 %</td></tr>
+          <tr><td>Zwei teure Spitzen<small>Energie für beide Spitzen reserviert</small></td><td data-th="Ohne">3.13 €</td><td data-th="batcontrol" class="win">1.83 €</td><td data-th="Differenz" class="win">−41 %</td></tr>
+          <tr><td>Spreizung an der Schwelle<small>Laden würde die Verluste nicht decken – batcontrol tut bewusst nichts</small></td><td data-th="Ohne">4.65 €</td><td data-th="batcontrol">4.60 €</td><td data-th="Differenz">−1 %</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="dim" style="font-size:12px;margin:14px 0 0">Synthetische Preis- und Lastkurven; einzelne Tage, keine Jahreswerte.</p>
+    </div>
+
+    <figure style="margin-top:44px">
+      <img class="shot light" src="../assets/img/setup.webp" width="1200" height="536" loading="lazy" alt="Verlauf einer realen Anlage über 30 Stunden: Ladestand, Strompreis und die von batcontrol gewählten Modi">
+      <figcaption>Eine reale Anlage: Als der Preis mittags fällt (lila), lädt batcontrol aus dem Netz (blau) bis 80 % – und der Akku trägt das Haus durch die Abendspitze und die Nacht.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Funktionen</p>
+      <h2>Kleines Werkzeug. Eine Aufgabe, gut gemacht.</h2>
+    </div>
+    <div class="grid-3">
+      <div class="panel feat"><span class="panel-title">Lokal</span><h3>Keine Cloud, kein Konto</h3><p>Läuft als Docker-Container, Home-Assistant-Add-on oder Python-Paket auf Ihrer eigenen Hardware. Ihre Daten bleiben zu Hause.</p></div>
+      <div class="panel feat"><span class="panel-title">Transparent</span><h3>Erklärt jede Entscheidung</h3><p>Jeder Moduswechsel kommt mit einer verständlichen Begründung – im Dashboard, per MQTT und über die REST-API.</p></div>
+      <div class="panel feat"><span class="panel-title">Solar</span><h3>Peak Shaving</h3><p>Hält Platz für die PV-Mittagsspitze frei, damit weniger Solarstrom für wenig Geld eingespeist wird.</p></div>
+      <div class="panel feat"><span class="panel-title">E-Auto</span><h3>evcc-Integration</h3><p>Stimmt sich mit evcc ab, damit der Hausakku nicht ins Auto entladen wird.</p></div>
+      <div class="panel feat"><span class="panel-title">Smart home</span><h3>Home Assistant & MQTT</h3><p>Auto-Discovery, Live-Status und Laufzeit-Overrides für min./max. Ladestand und Laderate.</p></div>
+      <div class="panel feat"><span class="panel-title">Robust</span><h3>Sichere Rückfallebenen</h3><p>Keine Prognose? Der Akku geht in den Normalbetrieb. Min./max. Ladestand werden immer eingehalten.</p></div>
+      <div class="panel feat"><span class="panel-title">Netzentgelte</span><h3>§14a EnWG</h3><p>Zeitvariable Netzentgelte (Modul 3) werden mit dem Energiepreis verrechnet.</p></div>
+      <div class="panel feat"><span class="panel-title">KI</span><h3>MCP-Server</h3><p>Fragen Sie Ihren KI-Assistenten, was der Akku tut und warum – nur lesend, lokal.</p></div>
+      <div class="panel feat"><span class="panel-title">Offen</span><h3>MIT-Lizenz</h3><p>Frei nutzbar, prüfbar und erweiterbar. Offen entwickelt auf GitHub.</p></div>
+    </div>
+
+    <figure style="margin-top:44px">
+      <img class="shot" src="../assets/img/dashboard.webp" width="1280" height="1000" loading="lazy" alt="batcontrol-Dashboard: Ladestand, aktuelle Entscheidung mit Begründung, Preisprognose">
+      <figcaption>Das eingebaute Dashboard: Ladestand, aktuelle Entscheidung samt Begründung, Preisprognose. Direkt von batcontrol ausgeliefert.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ================= HARDWARE ================= -->
+<section id="hardware">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Kompatibilität</p>
+      <h2>Funktioniert mit</h2>
+    </div>
+    <div class="grid-2">
+      <div class="panel"><span class="panel-title">Wechselrichter & Speicher</span>
+        <ul class="chips"><li>Fronius GEN24 · Solar API</li><li>Fronius GEN24 · Modbus TCP</li><li>Jedes System per MQTT-Brücke</li></ul></div>
+      <div class="panel"><span class="panel-title">Dynamische Tarife</span>
+        <ul class="chips"><li>Tibber</li><li>aWATTar</li><li>evcc</li><li>energyforecast.de</li><li>Zonentarife (z. B. Octopus)</li><li>§14a-Netzentgelte</li></ul></div>
+      <div class="panel"><span class="panel-title">Solarprognose</span>
+        <ul class="chips"><li>Forecast.Solar</li><li>Solcast</li><li>evcc</li><li>Home Assistant Solar Forecast ML</li></ul></div>
+      <div class="panel"><span class="panel-title">Verbrauchsprognose</span>
+        <ul class="chips"><li>Lastprofil (CSV)</li><li>Home-Assistant-Historie</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= START ================= -->
+<section id="start">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Loslegen</p>
+      <h2>In wenigen Minuten startklar</h2>
+      <p class="lead">Beim ersten Start legt batcontrol eine Beispielkonfiguration mit einem <strong>Dummy-Wechselrichter</strong> an – so können Sie alles gefahrlos ausprobieren, bevor echte Hardware gesteuert wird.</p>
+    </div>
+    <div class="grid-3">
+      <div class="panel"><span class="panel-title">Docker</span>
+<pre class="code"><span class="c"># Konfiguration + Logs auf dem Host</span>
+docker run -d --name batcontrol \
+  -p 8080:8080 \
+  -v "$PWD/config:/app/config" \
+  -v "$PWD/logs:/app/logs" \
+  mastr950/batcontrol:latest</pre></div>
+      <div class="panel"><span class="panel-title">Home Assistant</span>
+        <p>Add-on installieren – das Dashboard erscheint dann in der Seitenleiste.</p>
+        <a class="btn" href="https://github.com/MaStr/batcontrol_ha_addon">HA add-on</a></div>
+      <div class="panel"><span class="panel-title">Dokumentation</span>
+        <p>Installation, Konfiguration von Tarif, Wechselrichter und Prognosen sowie die Logik im Detail.</p>
+        <a class="btn primary" href="https://mastr.github.io/batcontrol/getting-started/installation/">Installationsanleitung</a></div>
+    </div>
+    <p class="dim" style="font-size:13px;margin-top:24px">Sie brauchen: eine PV-Anlage mit unterstütztem Wechselrichter, dessen Zugangsdaten und – für das preisgeführte Laden – einen dynamischen Tarif.</p>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">FAQ</p><h2>Häufige Fragen</h2></div>
+    <details><summary>Brauche ich einen dynamischen Stromtarif?</summary><p>Für das preisgeführte Netzladen ja – z. B. Tibber, aWATTar, Octopus oder Preise über evcc. Peak Shaving funktioniert auch mit festem Tarif.</p></details>
+    <details><summary>Mein Wechselrichter ist kein Fronius. Geht das trotzdem?</summary><p>Ja, über die MQTT-Wechselrichter-Schnittstelle: Alles, was den Akku zwischen „Laden“, „Halten“ und „Normal“ umschalten kann (Home Assistant, Node-RED, ioBroker …), lässt sich anbinden.</p></details>
+    <details><summary>Schickt batcontrol meine Daten in eine Cloud?</summary><p>Nein. Es läuft auf Ihrer Hardware und ruft nur Preise und Prognosen bei den von Ihnen konfigurierten Anbietern ab.</p></details>
+    <details><summary>Verkauft batcontrol Akkustrom ins Netz?</summary><p>Nein. Der Akku versorgt nur Ihr eigenes Haus. batcontrol entscheidet, <em>wann</em> er das darf und wann er laden soll.</p></details>
+    <details><summary>Warum lädt es nicht, wenn der Preis nur etwas niedriger ist?</summary><p>Jede gespeicherte kWh verliert beim Laden und Entladen etwas Energie. batcontrol lädt nur, wenn die Spreizung Ihr Minimum übersteigt (Standard: 5 ct oder 10 %, je nachdem, was höher ist) – Handel um Centbruchteile würde Sie Geld kosten.</p></details>
+    <details><summary>Wie viel spare ich?</summary><p>Das hängt von Tarif, Akkugröße und Sonnenstunden ab. Der größte Teil fällt im Herbst und Winter an. Probieren Sie den <a href="#savings">Rechner</a>.</p></details>
+    <details><summary>Ist das sicher?</summary><p>batcontrol hält Ihren min./max. Ladestand ein und fällt bei fehlenden Prognosen in den Normalbetrieb zurück. Es ist Community-Software, die echte Hardware steuert, und kommt ohne Gewährleistung – starten Sie mit dem Dummy-Wechselrichter.</p></details>
+    <details><summary>Kann ich eine KI zu batcontrol befragen?</summary><p>Ja. Die Dokumentation steht für Sprachmodelle als <a href="https://mastr.github.io/batcontrol/llms.txt">llms.txt</a> und <a href="https://mastr.github.io/batcontrol/llms-full.txt">llms-full.txt</a> bereit, und batcontrol selbst kann einen nur lesenden MCP-Server bereitstellen.</p></details>
+  </div>
+</section>
+
+<!-- ================= SUPPORT ================= -->
+<section id="support">
+  <div class="wrap">
+    <div class="panel support">
+      <span class="panel-title">Projekt unterstützen</span>
+      <div class="grid-2" style="align-items:center">
+        <div>
+          <h2 style="color:var(--amber);text-shadow:0 0 8px rgba(255,204,51,.45)">Sie sparen Geld? Geben Sie etwas zurück.</h2>
+          <p>batcontrol entsteht ehrenamtlich in der Freizeit. Sponsoring finanziert Testhardware und hält die Entwicklung am Laufen. Code, Doku und Fehlerberichte helfen genauso.</p>
+        </div>
+        <div class="btns" style="margin-top:0">
+          <a class="btn amber" href="https://github.com/sponsors/MaStr">♥ Auf GitHub sponsern</a>
+          <a class="btn" href="https://github.com/MaStr/batcontrol">★ Stern auf GitHub</a>
+          <a class="btn" href="https://github.com/MaStr/batcontrol/issues">Fehler melden</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="./"><img src="../assets/img/icon.svg" alt="" width="28" height="28">BATCONTROL</a>
+        <p style="margin-top:12px">Preisgeführte Akkusteuerung für dynamische Stromtarife. Open Source, MIT-Lizenz.</p>
+        <p>Diese Website wird von der bisQuITbox GmbH gehostet und gesponsert.</p>
+      </div>
+      <div><h4>Projekt</h4><ul>
+        <li><a href="https://github.com/MaStr/batcontrol">GitHub</a></li>
+        <li><a href="https://github.com/MaStr/batcontrol/releases">Releases</a></li>
+        <li><a href="https://github.com/MaStr/batcontrol_ha_addon">Home Assistant add-on</a></li>
+        <li><a href="#support">Unterstützen</a></li></ul></div>
+      <div><h4>Dokumentation</h4><ul>
+        <li><a href="https://mastr.github.io/batcontrol/">Benutzerdoku</a></li>
+        <li><a href="https://mastr.github.io/batcontrol/getting-started/how-batcontrol-works/">Funktionsweise</a></li>
+        <li><a href="https://mastr.github.io/batcontrol/llms.txt">llms.txt</a></li>
+        <li><a href="https://mastr.github.io/batcontrol/llms-full.txt">llms-full.txt</a></li></ul></div>
+      <div><h4>Rechtliches</h4><ul>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutzerklärung</a></li>
+        <li><a href="../" hreflang="en" lang="en">English</a></li></ul></div>
+    </div>
+    <div class="legal-strip">
+      <span>© 2026 batcontrol-Mitwirkende</span>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <span>Keine Cookies. Kein Tracking.</span>
+    </div>
+  </div>
+</footer>
+<script src="../assets/js/site.js" defer></script>
+</body>
+</html>

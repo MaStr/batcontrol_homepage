@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://batcontrol.software/sitemap.xml
+# LLM summary: https://batcontrol.software/llms.txt
