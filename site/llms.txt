@@ -29,4 +29,5 @@ Key facts:
 
 - [Homepage (English)](https://batcontrol.software/)
 - [Homepage (Deutsch)](https://batcontrol.software/de/)
+- [Sponsoring](https://batcontrol.software/sponsor): with invoice from bisQuITbox GmbH or via GitHub Sponsors
 - [Imprint](https://batcontrol.software/imprint.html)
