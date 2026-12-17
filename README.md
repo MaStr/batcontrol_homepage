@@ -6,6 +6,7 @@ and German (`/de/`). No build step, no backend: plain HTML, one CSS file, one sm
 ```
 site/
   index.html            EN homepage          de/index.html        DE homepage
+  sponsor.html          EN sponsoring        de/sponsor.html      DE sponsoring
   imprint.html          EN imprint           de/impressum.html    DE Impressum (binding)
   privacy.html          EN privacy           de/datenschutz.html  DE Datenschutz (binding)
   404.html  llms.txt  robots.txt  sitemap.xml
